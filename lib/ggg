@@ -1,0 +1,150 @@
+void editChecklist(Map<String, dynamic> checklists, List items) {
+    final TextEditingController newTaskContoller = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text("Edit Checklist"),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: newTaskContoller,
+                            decoration: const InputDecoration(
+                              hintText: "Add new Task",
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () {
+                            if (newTaskContoller.text.isNotEmpty) {
+                              setDialogState(() {
+                                items.add({
+                                  "text": newTaskContoller.text,
+                                  "done": false,
+                                });
+                                newTaskContoller.clear();
+                              });
+                            }
+                          },
+                          icon: const Icon(Icons.add),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Expanded(
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: items.length,
+                        itemBuilder: (context, index) {
+                          final controller = TextEditingController(
+                            text: items[index]["text"],
+                          );
+                          return Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: controller,
+                                  onChanged: (val) {
+                                    items[index]['text'] = val;
+                                  },
+                                ),
+                              ),
+                              IconButton(
+                                onPressed: () {
+                                  setDialogState(() {
+                                    items.removeAt(index);
+                                  });
+                                },
+                                icon: const Icon(
+                                  Icons.delete,
+                                  color: Colors.redAccent,
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text("Cancel"),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    await ChecklistDatabase.instance.updateChecklist(
+                      checklists['id'],
+                      jsonEncode(items),
+                    );
+                    Navigator.pop(context);
+                    loadchecklist();
+                  },
+                  child: const Text("Save"),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+
+
+   Widget checklistCard(Map<String, dynamic> checklist) {
+    final List items = jsonDecode(checklist['tasks'] as String);
+    return Card(
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              ...items.map<Widget>((item) {
+                return CheckboxListTile(
+                  title: Text(item['text']),
+                  value: item['done'],
+                  onChanged: null,
+                );
+              }),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+
+   Future<void> loadchecklist() async {
+    final datas = await ChecklistDatabase.instance.getChecklist();
+    if (datas.isNotEmpty) {
+      setState(() {
+        checkliste = datas;
+      });
+    }
+  }
+
+   ListTile(
+                  leading: Icon(Icons.checklist),
+                  title: Text("List"),
+                  onTap: () async {
+                    final result = await Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => CheckLists()),
+                    );
+                    if (result == true) {
+                      loadchecklist();
+                    }
+                  },
+                ),
